@@ -7,6 +7,8 @@ import sys
 
 import requests
 
+from prediction_history import append_lotto_signals
+
 
 def format_message(results):
     lines = ["🎱 *Lotto Statistical Report*", ""]
@@ -66,7 +68,9 @@ def main():
 
     try:
         result = send_telegram_message(token, chat_id, message)
+        archived = append_lotto_signals(results)
         print("Naipadala sa Telegram:", result.get("ok"))
+        print(f"Archived {archived} new successful prediction records.")
         return 0
     except Exception as exc:
         # Never write credentials or chat IDs to a tracked repository file.

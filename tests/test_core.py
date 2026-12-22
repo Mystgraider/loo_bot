@@ -6,6 +6,7 @@ from predict import pick_digit_numbers
 from schema import validate_dataframe
 from scraper import parse_date
 from backtest_v2 import exact_hit, random_expected, random_prediction
+from math import comb
 
 
 def test_parse_date_accepts_iso_csv_date():
@@ -64,7 +65,7 @@ def test_random_prediction_respects_game_semantics():
 def test_random_exact_probability():
     combo = GAMES["6/55"]
     _, p = random_expected(combo["range"], combo["pick"], combo)
-    assert p == pytest.approx(1 / 20358520)
+    assert p == pytest.approx(1 / comb(55, 6))
 
     ez2 = GAMES["ez2"]
     _, p_ez2 = random_expected(ez2["range"], ez2["pick"], ez2)
