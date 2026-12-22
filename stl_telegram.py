@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from stl_pares import SLOTS, load_history, rank_pairs, walk_forward_backtest
+from prediction_history import append_stl_signal
 
 PH_TZ = ZoneInfo("Asia/Manila")
 
@@ -63,6 +64,8 @@ def main() -> int:
         return 2
 
     history = load_history("data/stl_aklan_pares.csv")
+    ranked = rank_pairs(history, slot, 5)
+    now = datetime.now(PH_TZ)
     message = build_message(history, slot)
     response = requests.post(
         f"https://api.telegram.org/bot{token}/sendMessage",
@@ -71,7 +74,9 @@ def main() -> int:
     )
     if not response.ok:
         raise RuntimeError(f"Telegram API error {response.status_code}: {response.text[:500]}")
+    archived = append_stl_signal(slot, ranked, now.date().isoformat(), now.isoformat())
     print(f"STL {slot} signal sent successfully.")
+    print(f"Archived {archived} new successful STL prediction record(s).")
     return 0
 
 
