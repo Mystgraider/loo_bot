@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import requests
@@ -52,6 +52,21 @@ def build_message(history: list[dict], slot: str) -> str:
     ])
 
 
+def validate_history_freshness(history: list[dict], slot: str, today: date, max_age_days: int = 2) -> None:
+    slot_rows = [row for row in history if row["slot"] == slot]
+    if not slot_rows:
+        raise ValueError(f"No historical STL results for {slot}. Refusing to send a signal.")
+    latest = max(date.fromisoformat(row["date"]) for row in slot_rows)
+    age_days = (today - latest).days
+    if age_days < 0:
+        raise ValueError(f"Future-dated STL history found for {slot}: {latest.isoformat()}.")
+    if age_days > max_age_days:
+        raise ValueError(
+            f"STL history for {slot} is stale (latest: {latest.isoformat()}, "
+            f"age: {age_days} days). Update verified results before sending."
+        )
+
+
 def main() -> int:
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID")
@@ -64,8 +79,9 @@ def main() -> int:
         return 2
 
     history = load_history("data/stl_aklan_pares.csv")
-    ranked = rank_pairs(history, slot, 5)
     now = datetime.now(PH_TZ)
+    validate_history_freshness(history, slot, now.date())
+    ranked = rank_pairs(history, slot, 5)
     message = build_message(history, slot)
     response = requests.post(
         f"https://api.telegram.org/bot{token}/sendMessage",
