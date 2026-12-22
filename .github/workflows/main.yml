@@ -6,7 +6,7 @@ on:
   workflow_dispatch: {}
 
 concurrency:
-  group: daily-lotto-analysis
+  group: loobot-signal-archive
   cancel-in-progress: false
 
 permissions:
