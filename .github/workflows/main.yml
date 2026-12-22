@@ -56,10 +56,28 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python telegram_notify.py
 
-      - name: Upload results.json as artifact
+      - name: Evaluate archived signals against actual results
+        run: python evaluate_predictions.py
+
+      - name: Commit sent-signal history and evaluation
+        run: |
+          git add data/signal_history.jsonl signal_evaluation.csv signal_evaluation.json
+          if git diff --cached --quiet; then
+            echo "No new signal history or evaluation changes."
+          else
+            git config user.name "lotto-bot"
+            git config user.email "lotto-bot@users.noreply.github.com"
+            git commit -m "chore: archive sent signals and evaluation $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: Upload results and signal evaluation
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lotto-results
-          path: results.json
+          name: lotto-results-and-signal-audit
+          path: |
+            results.json
+            signal_evaluation.csv
+            signal_evaluation.json
           if-no-files-found: warn
