@@ -73,3 +73,21 @@ def test_repository_seed_backtest_does_not_claim_edge_without_evidence():
         assert report["slots"][slot]["backtest"]["status"] in {
             "EVALUATED", "INSUFFICIENT_HISTORY"
         }
+
+
+
+def test_stl_signal_refuses_stale_history():
+    from datetime import date
+    from stl_telegram import validate_history_freshness
+
+    rows = [{"date": "2026-11-04", "slot": "2:00 PM"}]
+    with pytest.raises(ValueError, match="stale"):
+        validate_history_freshness(rows, "2:00 PM", date(2026, 12, 23))
+
+
+def test_stl_signal_allows_recent_verified_history():
+    from datetime import date
+    from stl_telegram import validate_history_freshness
+
+    rows = [{"date": "2026-12-22", "slot": "7:00 PM"}]
+    validate_history_freshness(rows, "7:00 PM", date(2026, 12, 23))
